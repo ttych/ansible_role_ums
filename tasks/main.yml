@@ -1,0 +1,14 @@
+---
+
+- name: Universal Media Server
+  when: want_ums
+  block:
+
+    - ansible.builtin.include_tasks: _context.yml
+
+    - ansible.builtin.include_tasks: ums.yml
+
+
+- name: set has_ums
+  ansible.builtin.set_fact:
+    has_ums: "{{ want_ums }}"

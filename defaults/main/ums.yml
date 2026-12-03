@@ -1,0 +1,242 @@
+---
+
+want_ums: no
+
+
+ums_app_name: ums
+ums_app_dir: "/app/{{ ums_app_name }}"
+
+ums_server_name: "UMS {{ ansible_facts.hostname }}"
+ums_service_name: "{{ ums_app_name }}"
+
+ums_data_dir: "{{ ums_app_dir }}/data"
+ums_tmp_dir: "{{ ums_app_dir }}/tmp"
+# ums_conf_dir: "{{ ums_app_dir }}/conf"
+ums_ums_conf: "{{ ums_data_dir }}/UMS.conf"
+ums_shared_conf: "{{ ums_data_dir }}/SHARED.conf"
+
+ums_user: ums
+ums_uid: 3124
+ums_group: "{{ ums_user }}"
+ums_gid: "{{ ums_uid }}"
+ums_homedir: "/home/{{ ums_user }}"
+
+ums_users:
+  - name: "{{ ums_user }}"
+    comment: "{{ ums_user }}"
+    group: "{{ ums_group }}"
+    home: "{{ ums_homedir }}"
+    shell: /usr/sbin/nologin
+    create_home: no
+    uid: "{{ ums_uid }}"
+    password: '*'
+
+ums_groups:
+  - name: "{{ ums_group }}"
+    gid: "{{ ums_gid }}"
+
+
+ums_directories:
+  - path: "{{ ums_app_dir }}"
+    owner: "root"
+    group: "{{ root_group }}"
+    mode: "0751"
+  - path: "{{ ums_data_dir }}"
+    owner: "{{ ums_user }}"
+    group: "{{ ums_group }}"
+    mode: "0755"
+
+
+ums_github_repo: UniversalMediaServer/UniversalMediaServer
+ums_github_api_url: "https://api.github.com/repos/{{ ums_github_repo }}/releases/latest"
+ums_github_archive: "UMS-{{ ansible_facts.system }}-{{ ums_version }}-{{ ansible_facts.architecture }}.tgz"
+ums_github_download_ums_base_url: "https://github.com/{{ ums_github_repo }}/releases/download/{{ ums_version }}/"
+ums_github_download_ums_url: "{{ ums_github_download_ums_base_url }}/{{ ums_github_archive }}"
+
+
+ums_transcoder_packages:
+  - mediainfo
+  - dcraw
+  - vlc-bin
+  - mplayer
+  - mencoder
+
+
+ums_dist_dir: "{{ ums_app_dir }}/ums-{{ ums_version }}"
+ums_dist_bin: "{{ ums_dist_dir }}/UMS.sh"
+
+ums_systemd_service_file: "{{ systemd_system_dir }}/{{ ums_service_name }}.service"
+
+ums_conf_uuid: "{{ ums_uuid | d(none) }}"
+ums_conf_max_memory: 500M
+ums_conf_language: en-US
+ums_conf_minimized: yes
+ums_conf_auto_update: no
+ums_conf_run_wizard: no
+ums_conf_single_instance: yes
+ums_conf_network_interface:
+ums_conf_hostname:
+ums_conf_port:
+ums_conf_block_network_devices_by_default:
+ums_conf_network_devices_filter: []
+ums_conf_block_renderers_by_default: yes
+ums_conf_upnp_enable: yes
+ums_conf_maximum_bitrate:
+ums_conf_automatic_maximum_bitrate: yes
+ums_conf_prevent_sleep: Never
+ums_conf_chromecast_debug: no
+ums_conf_generate_thumbnails: yes
+ums_conf_image_thumbnails: yes
+ums_conf_sort_method: 4
+ums_conf_prettify_filenames: no
+ums_conf_use_api_info: yes
+ums_conf_hide_extensions: yes
+ums_conf_hide_enginenames: yes
+ums_conf_hide_empty_folders: yes
+ums_conf_show_itunes_library: no
+ums_conf_show_iphoto_library: no
+ums_conf_show_aperture_library: no
+ums_conf_use_cache: yes
+ums_conf_show_media_library_folder: yes
+ums_conf_enable_archive_browsing: no
+ums_conf_show_server_settings_folder: no
+ums_conf_show_transcode_folder: yes
+ums_conf_atz_limit: 10000
+ums_conf_resume: yes
+ums_conf_show_recently_played_folder: yes
+ums_conf_fully_played_action: 1
+ums_conf_minimum_watched_play_time: 300000
+ums_conf_scan_shared_folders_on_startup: yes
+ums_conf_maximum_video_buffer_size: 200
+ums_conf_chapter_support: yes
+ums_conf_chapter_interval: 5
+ums_conf_disable_subtitles: no
+ums_conf_gpu_acceleration: yes
+ums_conf_disable_transcoding: no
+ums_conf_search_recurse: yes
+ums_conf_log_level: INFO
+ums_conf_api_key: "{{ ums_api_key | d(none) }}"
+
+ums_ums_conf_settings:
+  - name: uuid
+    value: "{{ ums_conf_uuid }}"
+  - name: server_name
+    value: "{{ ums_server_name }}"
+  - name: language
+    value: "{{ ums_conf_language }}"
+  - name: minimized
+    value: "{{ ums_conf_minimized | ternary('true', 'false') }}"
+  - name: auto_update
+    value: "{{ ums_conf_auto_update | ternary('true', 'false') }}"
+  - name: run_wizard
+    value: "{{ ums_conf_run_wizard | ternary('true', 'false') }}"
+  - name: single_instance
+    value: "{{ ums_conf_single_instance | ternary('true', 'false') }}"
+  - name: network_interface
+    value: "{{ ums_conf_network_interface }}"
+  - name: hostname
+    value: "{{ ums_conf_hostname }}"
+  - name: port
+    value: "{{ ums_conf_port }}"
+  - name: block_network_devices_by_default
+    value: "{{ ums_conf_block_network_devices_by_default }}"
+  - name: network_devices_filter
+    value: "{{ (ums_conf_network_devices_filter | length > 0) | ternary(ums_conf_network_devices_filter | join(','), none) }}"
+  - name: block_renderers_by_default
+    value: "{{ ums_conf_block_renderers_by_default | ternary('true', 'false') }}"
+  - name: upnp_enable
+    value: "{{ ums_conf_upnp_enable | ternary('true', 'false') }}"
+  - name: maximum_bitrate
+    value: "{{ ums_conf_maximum_bitrate }}"
+  - name: automatic_maximum_bitrate
+    value: "{{ ums_conf_automatic_maximum_bitrate | ternary('true', 'false') }}"
+  - name: prevent_sleep
+    value: "{{ ums_conf_prevent_sleep }}"
+  - name: chromecast_debug
+    value: "{{ ums_conf_chromecast_debug | ternary('true', 'false') }}"
+  - name: generate_thumbnails
+    value: "{{ ums_conf_generate_thumbnails | ternary('true', 'false') }}"
+  - name: image_thumbnails
+    value: "{{ ums_conf_image_thumbnails | ternary('true', 'false') }}"
+  - name: sort_method
+    value: "{{ ums_conf_sort_method }}"
+  - name: prettify_filenames
+    value: "{{ ums_conf_prettify_filenames | ternary('true', 'false') }}"
+  - name: use_api_info
+    value: "{{ ums_conf_use_api_info | ternary('true', 'false') }}"
+  - name: hide_extensions
+    value: "{{ ums_conf_hide_extensions | ternary('true', 'false') }}"
+  - name: hide_enginenames
+    value: "{{ ums_conf_hide_enginenames | ternary('true', 'false') }}"
+  - name: hide_empty_folders
+    value: "{{ ums_conf_hide_empty_folders | ternary('true', 'false') }}"
+  - name: show_itunes_library
+    value: "{{ ums_conf_show_itunes_library | ternary('true', 'false') }}"
+  - name: show_iphoto_library
+    value: "{{ ums_conf_show_iphoto_library | ternary('true', 'false') }}"
+  - name: show_aperture_library
+    value: "{{ ums_conf_show_aperture_library | ternary('true', 'false') }}"
+  - name: use_cache
+    value: "{{ ums_conf_use_cache | ternary('true', 'false') }}"
+  - name: show_media_library_folder
+    value: "{{ ums_conf_show_media_library_folder | ternary('true', 'false') }}"
+  - name: enable_archive_browsing
+    value: "{{ ums_conf_enable_archive_browsing | ternary('true', 'false') }}"
+  - name: show_server_settings_folder
+    value: "{{ ums_conf_show_server_settings_folder | ternary('true', 'false') }}"
+  - name: show_transcode_folder
+    value: "{{ ums_conf_show_transcode_folder | ternary('true', 'false') }}"
+  - name: atz_limit
+    value: "{{ ums_conf_atz_limit }}"
+  - name: resume
+    value: "{{ ums_conf_resume | ternary('true', 'false') }}"
+  - name: show_recently_played_folder
+    value: "{{ ums_conf_show_recently_played_folder | ternary('true', 'false') }}"
+  - name: fully_played_action
+    value: "{{ ums_conf_fully_played_action }}"
+  - name: minimum_watched_play_time
+    value: "{{ ums_conf_minimum_watched_play_time }}"
+  - name: scan_shared_folders_on_startup
+    value: "{{ ums_conf_scan_shared_folders_on_startup | ternary('true', 'false') }}"
+  - name: maximum_video_buffer_size
+    value: "{{ ums_conf_maximum_video_buffer_size }}"
+  - name: chapter_support
+    value: "{{ ums_conf_chapter_support | ternary('true', 'false') }}"
+  - name: chapter_interval
+    value: "{{ ums_conf_chapter_interval }}"
+  - name: disable_subtitles
+    value: "{{ ums_conf_disable_subtitles | ternary('true', 'false') }}"
+  - name: gpu_acceleration
+    value: "{{ ums_conf_gpu_acceleration | ternary('true', 'false') }}"
+  - name: disable_transcoding
+    value: "{{ ums_conf_disable_transcoding | ternary('true', 'false') }}"
+  - name: search_recurse
+    value: "{{ ums_conf_search_recurse | ternary('true', 'false') }}"
+  - name: log_level
+    value: "{{ ums_conf_log_level }}"
+  - name: api_key
+    value: "{{ ums_conf_api_key }}"
+
+ums_shared_folders: []
+  # - file: /share/videos
+  #   monitored: false
+  #   metadata: true
+  #   active: true
+  #   type: Folder
+  # - file: /share/movies
+  #   monitored: false
+  #   metadata: true
+  #   active: true
+  #   type: Folder
+  # - file: /share/musics
+  #   monitored: false
+  #   metadata: true
+  #   active: true
+  #   type: Folder
+
+
+
+
+root_group: root
+
+systemd_system_dir: /etc/systemd/system

@@ -1,0 +1,26 @@
+[Unit]
+Description=Universal Media Server
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User={{ ums_user }}
+Group={{ ums_group }}
+WorkingDirectory={{ ums_dist_dir }}
+ExecStart={{ ums_dist_bin }} headless
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=0
+Environment="UMS_MAX_MEMORY={{ ums_conf_max_memory }}"
+Environment="UMS_PROFILE={{ ums_ums_conf }}"
+
+PrivateTmp=yes
+ProtectSystem=full
+ProtectControlGroups=yes
+DevicePolicy=closed
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,157 @@
+---
+
+- name: ums version
+  when: ums_version is not defined or ums_version == ""
+  block:
+
+    - name: get latest ums version from GitHub API
+      ansible.builtin.uri:
+        url: "{{ ums_github_api_url }}"
+        return_content: yes
+      register: t_ums_github_latest_release
+      changed_when: no
+
+    - name: extract latest ums version
+      ansible.builtin.set_fact:
+        ums_version: "{{ (t_ums_github_latest_release.content | from_json).tag_name | replace('v', '') }}"
+
+- name: display version
+  ansible.builtin.debug:
+    msg: "ums_version is {{ ums_version }}"
+
+
+- ansible.builtin.include_tasks: _accounts.yml
+  vars:
+    _accounts_groups: "{{ ums_groups }}"
+    _accounts_users: "{{ ums_users }}"
+
+- ansible.builtin.include_tasks: _workspace.yml
+  vars:
+    _workspace_fs: "{{ ums_app_dir }}"
+    _workspace_directories: "{{ ums_directories }}"
+
+
+- name: install ums transcoder packages
+  ansible.builtin.package:
+    name: "{{ ums_transcoder_packages }}"
+    state: present
+  register: t_ums_transcoder_packages
+
+
+- name: stat current distribution
+  ansible.builtin.stat:
+    path: "{{ ums_dist_bin }}"
+  register: t_ums_dist_bin_current
+
+# - name: get current distribution version
+#   when: t_ums_dist_bin_current.stat.exists
+#   ansible.builtin.shell:
+#     cmd: "{{ ums_dist_bin }} --version | sed -n 's/.* \\([0-9]\\+\\.[0-9]\\+\\.[0-9]\\+\\)$/\\1/p'"
+#   register: t_ums_dist_bin_current_version
+
+- name: install distribution
+  when: not t_ums_dist_bin_current.stat.exists   # or t_ums_dist_bin_current_version is not defined or t_ums_dist_bin_current_version.stdout != ums_version
+  block:
+
+    - name: set tmp directory
+      ansible.builtin.file:
+        path: "{{ ums_tmp_dir }}"
+        state: directory
+        owner: "root"
+        group: "{{ root_group }}"
+        mode: "0700"
+
+    - name: download archive
+      ansible.builtin.get_url:
+        url: "{{ ums_github_download_ums_url }}"
+        dest: "{{ ums_tmp_dir }}/{{ ums_github_archive }}"
+        owner: "root"
+        group: "{{ root_group }}"
+        mode: "0644"
+
+    - name: extract archive
+      ansible.builtin.unarchive:
+        src: "{{ ums_tmp_dir }}/{{ ums_github_archive }}"
+        dest: "{{ ums_app_dir }}"
+        remote_src: yes
+        creates: "{{ ums_dist_bin }}"
+      register: t_ums_dist_bin
+
+    - name: clean up temporary files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ ums_tmp_dir }}"
+
+
+- name: stat conf
+  ansible.builtin.stat:
+    path: "{{ ums_ums_conf }}"
+  register: t_ums_ums_conf_current
+
+- name: init conf
+  when: not t_ums_ums_conf_current.stat.exists
+  ansible.builtin.copy:
+    src: "{{ ums_dist_dir }}/UMS.conf"
+    dest: "{{ ums_ums_conf }}"
+    owner: "{{ ums_user }}"
+    group: "{{ ums_group }}"
+    mode: "0640"
+  register: t_ums_ums_conf_init
+
+- name: UMS.conf settings
+  ansible.builtin.lineinfile:
+    path: "{{ ums_ums_conf }}"
+    regexp: "^{{ item.name }}\\s*="
+    line: "{{ item.name }} = {{ item.value }}"
+    state: "{{ item.state | d('present') }}"
+    backrefs: "{{ item.backrefs | d(false) }}"
+    insertafter: "{{ item.insertafter | d('^#\\s*' + item.name + '\\s*=\\s*') }}"
+  when: item.state is defined or item.value is not none
+  loop: "{{ ums_ums_conf_settings }}"
+  register: t_ums_ums_conf_settings
+
+
+- name: SHARED.conf settings
+  ansible.builtin.template:
+    src: conf/SHARED.conf
+    dest: "{{ ums_shared_conf }}"
+    owner: "{{ ums_user }}"
+    group: "{{ ums_group }}"
+    mode: "0640"
+  register: t_ums_shared_conf
+
+
+- name: systemd service
+  when: ansible_facts.service_mgr == 'systemd'
+  block:
+
+    - name: deploy ums service
+      ansible.builtin.template:
+        src: systemd/ums.service
+        dest: "{{ ums_systemd_service_file }}"
+        owner: root
+        group: "{{ root_group }}"
+        mode: '0644'
+      register: t_ums_service_file
+
+- name: enable service
+  ansible.builtin.service:
+    name: "{{ ums_service_name }}"
+    enabled: yes
+    daemon_reload: yes
+
+- name: start service
+  ansible.builtin.service:
+    name: "{{ ums_service_name }}"
+    state: started
+  register: t_ums_service_state
+
+- name: restart service on change
+  ansible.builtin.service:
+    name: "{{ ums_service_name }}"
+    state: restarted
+  when:
+    - not t_ums_service_state.changed
+    - t_ums_service_file.changed or t_ums_ums_conf_settings.changed or t_ums_dist_bin.changed or t_ums_shared_conf.changed
