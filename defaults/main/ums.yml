@@ -14,6 +14,7 @@ ums_tmp_dir: "{{ ums_app_dir }}/tmp"
 # ums_conf_dir: "{{ ums_app_dir }}/conf"
 ums_ums_conf: "{{ ums_data_dir }}/UMS.conf"
 ums_shared_conf: "{{ ums_data_dir }}/SHARED.conf"
+ums_renderers_dir: "{{ ums_data_dir }}/renderers"
 
 ums_user: ums
 ums_uid: 3124
@@ -42,6 +43,10 @@ ums_directories:
     group: "{{ root_group }}"
     mode: "0751"
   - path: "{{ ums_data_dir }}"
+    owner: "{{ ums_user }}"
+    group: "{{ ums_group }}"
+    mode: "0755"
+  - path: "{{ ums_renderers_dir }}"
     owner: "{{ ums_user }}"
     group: "{{ ums_group }}"
     mode: "0755"
@@ -233,6 +238,8 @@ ums_shared_folders: []
   #   metadata: true
   #   active: true
   #   type: Folder
+
+ums_renderers: []
 
 
 
