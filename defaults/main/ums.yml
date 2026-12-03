@@ -40,8 +40,8 @@ ums_groups:
 ums_directories:
   - path: "{{ ums_app_dir }}"
     owner: "root"
-    group: "{{ root_group }}"
-    mode: "0751"
+    group: "{{ ums_group }}"
+    mode: "0750"
   - path: "{{ ums_data_dir }}"
     owner: "{{ ums_user }}"
     group: "{{ ums_group }}"
